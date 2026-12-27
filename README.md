@@ -173,7 +173,7 @@ The following attestation is historical (dated 2026-10-23) and is preserved as o
 -----BEGIN DEVOPS INTEGRITY SIGNED ATTESTATION-----
 Version: 1.5.0
 Project: devops-toolbox
-Developer: henri983 <henrinyame2001@gmail.com>
+Developer: henri983 <discord : henri_983>
 Timestamp: 2026-10-23T20:15:00Z
 Scope: Ansible Playbooks, Roles, DevOps Automation Scripts, AI SysAdmin Copilot
 Standard-Compliance: CIS Benchmark Level 1, ANSSI SSH Hardening, ISO 27001
