@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-import yaml
-import pytest
 
+import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 ANSIBLE_DIR = REPO_ROOT / "ansible"

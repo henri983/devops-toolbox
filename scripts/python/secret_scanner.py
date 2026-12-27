@@ -105,11 +105,8 @@ class SecretScanner:
 
     def scan_file(self, file_path: Path) -> List[SecretFinding]:
         """Read and scan a file safely."""
-        try:
-            content = file_path.read_text(encoding="utf-8", errors="ignore")
-            return self.scan_content(content, file_path=str(file_path))
-        except Exception:
-            return []
+        content = file_path.read_text(encoding="utf-8", errors="ignore")
+        return self.scan_content(content, file_path=str(file_path))
 
     def scan_directory(self, target_dir: Path, ignored_dirs: Optional[List[str]] = None) -> List[SecretFinding]:
         """Recursively scan a directory for leaked secrets."""

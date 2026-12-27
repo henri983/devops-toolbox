@@ -2,7 +2,7 @@ name: CI/CD Pipeline - DevOps Toolbox
 
 on:
   push:
-    branches: [main, develop, test/qa-validation]
+    branches: [main, develop, test/**]
   pull_request:
     branches: [main, develop]
 

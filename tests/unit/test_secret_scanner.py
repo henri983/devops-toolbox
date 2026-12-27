@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from scripts.python.secret_scanner import SecretScanner
 
 
@@ -46,6 +48,20 @@ def test_clean_file_yields_no_findings(secret_scanner: SecretScanner, temp_dir: 
     clean_file.write_text("DEBUG = True\nPORT = 8080\nAPP_NAME = 'DevOpsToolbox'\n")
     findings = secret_scanner.scan_file(clean_file)
     assert len(findings) == 0
+
+
+def test_scan_file_propagates_read_errors(
+    secret_scanner: SecretScanner,
+    temp_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def raise_permission_error(*args: object, **kwargs: object) -> str:
+        raise PermissionError("read denied")
+
+    monkeypatch.setattr(Path, "read_text", raise_permission_error)
+
+    with pytest.raises(PermissionError, match="read denied"):
+        secret_scanner.scan_file(temp_dir / "unreadable.txt")
 
 
 def test_scan_directory_recursive(secret_scanner: SecretScanner, temp_dir: Path) -> None:

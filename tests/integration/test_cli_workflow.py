@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 from click.testing import CliRunner
 
 from src.cli import main
@@ -61,3 +62,30 @@ def test_cli_optimize_costs() -> None:
     result = runner.invoke(main, ["optimize-costs"])
     assert result.exit_code == 0
     assert "Total potential monthly savings" in result.output
+
+
+def test_cli_generate_combined_pdf_report(temp_dir: Path) -> None:
+    runner = CliRunner()
+    log_file = temp_dir / "server.log"
+    log_file.write_text("INFO service started\n")
+    output_file = temp_dir / "reports" / "audit.pdf"
+    inventory = Path(__file__).resolve().parents[2] / "ansible" / "inventory" / "hosts.yml"
+
+    result = runner.invoke(
+        main,
+        [
+            "generate-report",
+            "--path",
+            str(temp_dir),
+            "--file",
+            str(log_file),
+            "--inventory",
+            str(inventory),
+            "--output",
+            str(output_file),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "PDF report generated" in result.output
+    assert output_file.read_bytes().startswith(b"%PDF-")

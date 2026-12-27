@@ -1,14 +1,14 @@
 # 🛠️ DevOps Toolbox (Fondations) & AI SysAdmin Copilot
 
 [![CI/CD Pipeline](https://github.com/henri983/devops-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/henri983/devops-toolbox/actions)
-[![Test Suite](https://img.shields.io/badge/tests-34%20passed%20%7C%20100%25-brightgreen.svg)](https://github.com/henri983/devops-toolbox)
+[![Test Suite](https://img.shields.io/badge/tests-36%20passed-brightgreen.svg)](https://github.com/henri983/devops-toolbox)
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.15-blue.svg)](https://www.python.org/)
 [![Ansible](https://img.shields.io/badge/ansible-2.15%2B-red.svg)](https://www.ansible.com/)
 [![Security SAST](https://img.shields.io/badge/security-bandit%20passed-success.svg)](https://github.com/PyCQA/bandit)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitFlow](https://img.shields.io/badge/branching-GitFlow-orange.svg)](https://github.com/henri983/devops-toolbox)
 
-A production-grade, hardened DevOps automation toolbox and Ansible configuration management repository, augmented with an **AI SysAdmin Copilot** for intelligent log anomaly detection, configuration drift remediation, credential leak scanning, and cloud cost optimization.
+DevOps Toolbox combines Ansible playbooks, Bash/Python automation scripts, and a Python CLI for local security and operations checks. The **AI SysAdmin Copilot** modules use heuristics; they do not call an external AI model. Some CLI analyses currently use sample data rather than live servers or cloud accounts.
 
 ---
 
@@ -18,9 +18,9 @@ A production-grade, hardened DevOps automation toolbox and Ansible configuration
 flowchart TD
     subgraph Control_Station["DevOps Control Station / CI/CD"]
         CLI["Unified CLI (`python -m src.cli`)"]
-        AnsibleRunner["Ansible Engine"]
         ScriptsLib["Bash & Python Automation Scripts"]
-        Copilot["AI SysAdmin Copilot Engine"]
+        Copilot["Heuristic analysis modules"]
+        PDFReport["PDF report (fpdf2)"]
     end
 
     subgraph Ansible_Infra["Ansible Playbooks & Roles"]
@@ -46,10 +46,8 @@ flowchart TD
     end
 
     CLI --> Copilot
-    CLI --> AnsibleRunner
     CLI --> ScriptsLib
-
-    AnsibleRunner --> PlaybookSite
+    CLI --> PDFReport
     PlaybookSite --> RoleCommon
     PlaybookSite --> RoleDocker
     PlaybookSite --> RoleMon
@@ -60,9 +58,11 @@ flowchart TD
     Copilot --> SecretScanner
     Copilot --> CostOptimizer
 
-    Managed_Fleet -. "Runtime Facts" .-> DriftAnalyzer
-    Managed_Fleet -. "Syslog Streams" .-> AnomalyDetector
+    Copilot -. "Sample runtime facts" .-> DriftAnalyzer
+    CLI -. "Provided log file" .-> AnomalyDetector
 ```
+
+The CLI validates an Ansible inventory but does not execute playbooks. Apply playbooks separately with Ansible after reviewing the target hosts and changes.
 
 ---
 
@@ -83,12 +83,12 @@ flowchart TD
 - **`scripts/bash/ssl_cert_checker.sh`**: Automated TLS certificate expiration monitor with alerting thresholds (WARNING at 30 days, CRITICAL at 7 days).
 - **`scripts/bash/docker_prune_safe.sh`**: Safe container and dangling image pruning tool with dry-run support and persistent volume preservation.
 - **`scripts/python/secret_scanner.py`**: Shannon entropy calculation and multi-regex engine to prevent accidental credential commits (AWS keys, JWTs, private keys).
-- **`scripts/python/cloud_cost_optimizer.py`**: Audits cloud resource inventory to spot idle instances (< 5% CPU) and unattached block storage volumes.
+- **`scripts/python/cloud_cost_optimizer.py`**: Evaluates supplied resource data for idle instances and unattached block storage. The current `optimize-costs` CLI command uses bundled sample resources, not a live cloud account.
 - **`scripts/python/log_rotator.py`**: Automated atomic log compression, index rotation, and retention manager.
 
 ### 3. AI SysAdmin Copilot
-- **Log Anomaly Detection (`src/ai/log_anomaly_detector.py`)**: Parses raw server logs, computes weighted failure severity, detects consecutive error bursts, and scores operational risk between 0.0 and 1.0.
-- **Configuration Drift Analysis (`src/ai/drift_analyzer.py`)**: Compares declared Ansible configuration states with runtime machine facts, identifies missing packages, unexpected listening ports, or altered sysctl keys, and synthesizes ready-to-run Ansible remediation playbooks.
+- **Log Anomaly Detection (`src/ai/log_anomaly_detector.py`)**: Parses a supplied log file, counts errors and warnings, detects consecutive error bursts, and computes a heuristic risk score.
+- **Configuration Drift Analysis (`src/ai/drift_analyzer.py`)**: Compares expected and actual state data and can produce a remediation snippet. The current `check-drift` CLI command uses simulated host facts; it does not connect to a server.
 
 ---
 
@@ -109,69 +109,50 @@ python -m src.cli --help
 # Scan directory for credential leaks
 python -m src.cli scan-secrets --path . --entropy 4.2
 
-# Audit Ansible inventory syntax
+# Validate inventory YAML syntax and count its groups
 python -m src.cli audit-playbooks --inventory ansible/inventory/hosts.yml
 
-# Check configuration drift for target host
+# Demonstration only: compare against simulated host facts
 python -m src.cli check-drift --host app-prod-01.infra.internal
 
-# Analyze server log file for AI anomaly spike
+# Analyze a server log file
 python -m src.cli analyze-logs --file /var/log/syslog --threshold 0.70
 
-# Run cloud cost waste evaluation
+# Demonstration only: evaluate bundled sample cloud resources
 python -m src.cli optimize-costs
+
+# Generate a combined PDF report (log file is required)
+python -m src.cli generate-report --file path/to/server.log --path . --output reports/devops-report.pdf
 ```
+
+`generate-report` includes a secret scan, log analysis, Ansible inventory YAML validation, and the sample drift and cost analyses. It requires a valid log file and inventory; `--inventory` defaults to this repository's `ansible/inventory/hosts.yml`. Drift and cost results are marked as simulated and are not collected from live infrastructure. Secret samples in CLI/PDF findings are masked. The scanner can produce false positives, especially for long high-entropy strings.
+
+### Analyze another project (PowerShell)
+
+Run the CLI from the DevOps Toolbox directory and provide paths from the target project:
+
+```powershell
+Set-Location "C:\path\to\devops-toolbox"
+python -m src.cli scan-secrets --path "C:\Projects\MyApp"
+python -m src.cli analyze-logs --file "C:\Projects\MyApp\logs\app.log"
+python -m src.cli generate-report --path "C:\Projects\MyApp" --file "C:\Projects\MyApp\logs\app.log" --inventory "C:\Projects\MyApp\ansible\inventory\hosts.yml" --output "C:\Reports\MyApp.pdf"
+```
+
+The report command produces one report per invocation. Supply the target project's inventory path; if it has no valid Ansible inventory, use the individual scan/log commands instead. These commands analyze files and write the requested PDF; they do not modify the target project's source code.
 
 ---
 
 ## 🧪 Test Suite & Quality Verification
 
-The test suite contains **34 comprehensive automated tests** validating every script, playbook structure, AI detector, and CLI command:
+Run the automated tests and quality checks with:
 
-```text
-============================= test session starts =============================
-platform win32 -- Python 3.15.0, pytest-9.1.1, pluggy-1.7.0
-rootdir: C:\Users\henri\OneDrive\Desktop\Projet professionnel\devops-toolbox
-configfile: pyproject.toml
-collected 34 items
-
-tests/ai/test_drift_analyzer.py::test_compliant_host_state PASSED        [  2%]
-tests/ai/test_drift_analyzer.py::test_drift_detected_on_missing_package_and_open_port PASSED [  5%]
-tests/ai/test_drift_analyzer.py::test_remediation_snippet_generation PASSED [  8%]
-tests/ai/test_log_anomaly_detector.py::test_parse_log_line_iso PASSED    [ 11%]
-tests/ai/test_log_anomaly_detector.py::test_nominal_log_stream_nominal_score PASSED [ 14%]
-tests/ai/test_log_anomaly_detector.py::test_high_error_density_triggers_alert PASSED [ 17%]
-tests/ai/test_log_anomaly_detector.py::test_burst_detection PASSED       [ 20%]
-tests/ai/test_log_anomaly_detector.py::test_empty_logs_handling PASSED   [ 23%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_inventory_valid_yaml PASSED [ 26%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_group_vars_valid PASSED [ 29%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_roles_tasks_valid[common] PASSED [ 32%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_roles_tasks_valid[docker_host] PASSED [ 35%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_roles_tasks_valid[monitoring_agent] PASSED [ 38%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_playbooks_structure[site.yml] PASSED [ 41%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_playbooks_structure[hardening.yml] PASSED [ 44%]
-tests/ansible/test_ansible_playbooks.py::test_ansible_playbooks_structure[backup.yml] PASSED [ 47%]
-tests/integration/test_cli_workflow.py::test_cli_help PASSED             [ 50%]
-tests/integration/test_cli_workflow.py::test_cli_audit_playbooks PASSED  [ 52%]
-tests/integration/test_cli_workflow.py::test_cli_scan_secrets_clean_directory PASSED [ 55%]
-tests/integration/test_cli_workflow.py::test_cli_analyze_logs_anomaly PASSED [ 58%]
-tests/integration/test_cli_workflow.py::test_cli_check_drift PASSED      [ 61%]
-tests/integration/test_cli_workflow.py::test_cli_optimize_costs PASSED   [ 64%]
-tests/unit/test_cloud_cost_optimizer.py::test_evaluate_idle_instances PASSED [ 67%]
-tests/unit/test_cloud_cost_optimizer.py::test_evaluate_unattached_volumes PASSED [ 70%]
-tests/unit/test_cloud_cost_optimizer.py::test_run_full_optimization_audit PASSED [ 73%]
-tests/unit/test_log_rotator.py::test_compress_large_log_file PASSED      [ 76%]
-tests/unit/test_log_rotator.py::test_process_directory_rotates_and_ignores_small PASSED [ 79%]
-tests/unit/test_secret_scanner.py::test_calculate_shannon_entropy PASSED [ 82%]
-tests/unit/test_secret_scanner.py::test_mask_secret PASSED               [ 85%]
-tests/unit/test_secret_scanner.py::test_detect_aws_credentials PASSED    [ 88%]
-tests/unit/test_secret_scanner.py::test_detect_private_key_header PASSED [ 91%]
-tests/unit/test_secret_scanner.py::test_detect_jwt_token PASSED          [ 94%]
-tests/unit/test_secret_scanner.py::test_clean_file_yields_no_findings PASSED [ 97%]
-tests/unit/test_secret_scanner.py::test_scan_directory_recursive PASSED  [100%]
-
-============================= 34 passed in 0.27s ==============================
+```bash
+python -m pytest -v --cov=src --cov=scripts/python --cov-report=term-missing
+python -m ruff check .
+python -m bandit -r src/ scripts/python/ -ll
 ```
+
+The latest local test run passed **36 tests**. GitHub Actions runs Ruff, Bandit, and pytest on pushes to `main`, `develop`, and `test/**`, and on pull requests targeting `main` or `develop`.
 
 ---
 
@@ -180,15 +161,17 @@ tests/unit/test_secret_scanner.py::test_scan_directory_recursive PASSED  [100%]
 This repository adheres strictly to GitFlow:
 - **`main`**: Production-ready, verified releases (tagged with semantic versions such as `v1.0.0`).
 - **`develop`**: Primary integration branch for continuous feature delivery.
-- **`test/qa-validation`**: Isolated branch dedicated to automated regression audits, security SAST, and linting validation.
+- **`test/**`**: Test branches run the automated lint, Bandit, and pytest checks on push.
 
 ---
 
 ## 🔏 Cryptographic Integrity Attestation
 
+The following attestation is historical (dated 2026-10-23) and is preserved as originally recorded; its test count is not the current test-suite result.
+
 ```text
 -----BEGIN DEVOPS INTEGRITY SIGNED ATTESTATION-----
-Version: 1.0.0
+Version: 1.5.0
 Project: devops-toolbox
 Developer: henri983 <henrinyame2001@gmail.com>
 Timestamp: 2026-10-23T20:15:00Z
